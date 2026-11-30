@@ -19,7 +19,8 @@ jobs:
           ls -lh
           echo "--- 完整性校验 ---"
           gzip -t finngen_R13_K11_DIVERTIC.gz && echo "gzip OK"
-          zcat finngen_R13_K11_DIVERTIC.gz | head -2 | cut -c1-240
+          echo "--- 表头预览 ---"
+          zcat finngen_R13_K11_DIVERTIC.gz | head -2 | cut -c1-240 || true
 
       - name: Upload full files
         uses: actions/upload-artifact@v4
