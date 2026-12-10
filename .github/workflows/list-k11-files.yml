@@ -1,0 +1,26 @@
+name: list-finngen-r13-k11-files
+
+on:
+  workflow_dispatch:
+
+jobs:
+  list:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: List all K11 summary stats files
+        run: |
+          set -euo pipefail
+          B=https://storage.googleapis.com/finngen-public-data-r13
+          curl -s "$B?prefix=summary_stats/finngen_R13_K11_&max-keys=2000" \
+            | grep -o '<Key>[^<]*</Key>' \
+            | sed 's#</Key>##; s#<Key>##' \
+            | sed 's#summary_stats/##' \
+            | sort > k11.txt
+          echo "K11 文件总数: $(wc -l < k11.txt)"
+          echo "========== 含 IBD =========="
+          grep -i 'IBD' k11.txt || echo "(没有含 IBD 的文件)"
+          echo "========== 含 BLEED / GIB =========="
+          grep -iE 'BLEED|GIB' k11.txt || echo "(没有含 BLEED/GIB 的文件)"
+          echo "========== D 开头（DIVERTIC 等）=========="
+          grep -E 'DIVERTIC' k11.txt || echo "(无)"
