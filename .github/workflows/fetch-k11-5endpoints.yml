@@ -1,0 +1,39 @@
+name: fetch-finngen-r13-k11
+
+on:
+  workflow_dispatch:
+
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      max-parallel: 5
+      matrix:
+        ep:
+          - K11_CONSTIPATION
+          - K11_IBS
+          - K11_IBD
+          - K11_HAEMORR
+          - K11_GIBLEEDING
+    steps:
+      - name: Download ${{ matrix.ep }}
+        run: |
+          set -euo pipefail
+          B=https://storage.googleapis.com/finngen-public-data-r13/summary_stats
+          F=finngen_R13_${{ matrix.ep }}.gz
+          curl -fL --retry 5 --retry-delay 10 -o "$F" "$B/$F"
+          ls -lh "$F"
+          echo "--- 完整性校验 ---"
+          gzip -t "$F" && echo "gzip OK"
+          echo "--- 表头预览 ---"
+          zcat "$F" | head -2 | cut -c1-240 || true
+
+      - name: Upload ${{ matrix.ep }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: finngen-r13-${{ matrix.ep }}
+          path: finngen_R13_${{ matrix.ep }}.gz
+          compression-level: 0
+          retention-days: 7
