@@ -1,0 +1,15 @@
+name: fetch-finngen-manifest
+
+on:
+  workflow_dispatch:
+
+jobs:
+  m:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          curl -fL -o m.tsv https://storage.googleapis.com/finngen-public-data-r13/summary_stats/finngen_R13_manifest.tsv
+          echo "===== 表头 ====="
+          head -1 m.tsv
+          echo "===== 目标终点 ====="
+          grep -E "K11_(DIVERTIC|CONSTIPATION|IBS|IBD_STRICT|HAEMORR)" m.tsv
