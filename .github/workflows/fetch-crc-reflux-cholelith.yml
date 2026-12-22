@@ -1,0 +1,40 @@
+name: fetch-finngen-r13-crc-reflux-cholelith
+
+on:
+  workflow_dispatch:
+
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        endpoint:
+          - C3_COLORECTAL
+          - K11_REFLUX
+          - K11_CHOLELITH
+    steps:
+      - name: Download summary stats
+        env:
+          ENDPOINT: ${{ matrix.endpoint }}
+        run: |
+          set -uo pipefail
+          URL="https://storage.googleapis.com/finngen-public-data-r13/summary_stats/finngen_R13_${ENDPOINT}.gz"
+          curl -fL --retry 8 --retry-all-errors --retry-delay 15 -o "finngen_R13_${ENDPOINT}.gz" "$URL"
+          curl -fL --retry 5 --retry-all-errors --retry-delay 10 -o "finngen_R13_${ENDPOINT}.gz.tbi" "${URL}.tbi" || echo "no tbi"
+          ls -lh
+          echo "--- 完整性校验 ---"
+          gzip -t "finngen_R13_${ENDPOINT}.gz" && echo "gzip OK"
+          echo "--- 表头预览 ---"
+          zcat "finngen_R13_${ENDPOINT}.gz" | head -2 | cut -c1-240 || true
+
+      - name: Upload full files
+        uses: actions/upload-artifact@v4
+        with:
+          name: finngen-r13-${{ matrix.endpoint }}
+          path: |
+            finngen_R13_${{ matrix.endpoint }}.gz
+            finngen_R13_${{ matrix.endpoint }}.gz.tbi
+          compression-level: 0
+          retention-days: 7
